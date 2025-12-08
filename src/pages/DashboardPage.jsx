@@ -13,6 +13,9 @@ const DashboardPage = () => {
   const { address, isConnected } = useAccount();
   const [loading, setLoading] = useState(true);
   const [projectId, setProjectId] = useState("");
+  const [projectNo, setProjectNo] = useState(0);
+  const [fundedno, setFundedNo] = useState(0);
+  const [failedno, setFailedNo] = useState(0);
   const [projects, setProjects] = useState([]);
   const [showFundModal, setShowFundModal] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -27,6 +30,21 @@ const DashboardPage = () => {
     address: CONTRACT_ADDRESS,
     abi: CONTRACT_ABI,
     functionName: "projectCount",
+  });
+  const { data: fundedCount, refetch: refetchFundedCount } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: CONTRACT_ABI,
+    functionName: "fundedProjectsCount",
+  });
+  const { data: failedCount, refetch: refetchFailedCount } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: CONTRACT_ABI,
+    functionName: "failedProjectsCount",
+  });
+  const { data: percentageFund, refetch: refetchPercentage } = useReadContract({
+    address: CONTRACT_ADDRESS,
+    abi: CONTRACT_ABI,
+    functionName: "percentageFundRasied",
   });
 
   const { refetch: refetchState } = useReadContract({
@@ -65,18 +83,22 @@ const DashboardPage = () => {
     setLoading(true);
     const fetchProjects = async () => {
       const { data: countData } = await refetchCount();
-      const count = Number(countData);
-      const allProjects = [];
+      const Pcount = Number(countData);
 
-      for (let i = 0; i <= count; i++) {
+      const allProjects = [];
+      let count = 0;
+
+      for (let i = 0; i <= Pcount; i++) {
         setProjectId(i.toString());
         const { data: state } = await refetchState();
         const { data: data } = await refetchProject();
+        const { data: percentage } = await refetchPercentage(projectId);
         if (
           data &&
           data[0] != "0x0000000000000000000000000000000000000000" &&
           data[0].toLowerCase() !== address.toLowerCase()
         ) {
+          count++;
           allProjects.push({
             id: i,
             owner: data[0],
@@ -86,15 +108,31 @@ const DashboardPage = () => {
             deadline: data[4],
             amountRaised: data[5],
             funded: data[6],
+            percentageFunded: percentage,
             state: state,
           });
         }
       }
+      setProjectNo(count);
+      const { data: fundedData } = await refetchFundedCount();
+      setFundedNo(Number(fundedData));
+      const { data: failedData } = await refetchFailedCount();
+      setFailedNo(Number(failedData));
+
       setProjects(allProjects);
       setLoading(false);
     };
     fetchProjects();
-  }, [projectCount, refetchCount, refetchProject, address]);
+  }, [
+    projectCount,
+    failedCount,
+    fundedCount,
+    refetchCount,
+    refetchFailedCount,
+    refetchFundedCount,
+    refetchProject,
+    address,
+  ]);
 
   // Error Handling
   useEffect(() => {
@@ -196,6 +234,20 @@ const DashboardPage = () => {
   return (
     <div className="min-h-screen bg-gray-100 p-6">
       <Toaster position="top-right" reverseOrder={false} />
+      <div className="max-w-6xl m-6 mx-auto font-medium  text-white flex justify-between items-center gap-6 ">
+        <div className="flex-1 text-center p-4 border rounded-lg  bg-indigo-500">
+          No of Projects: {projectNo}
+        </div>
+
+        <div className="flex-1 text-center p-4 border rounded-lg bg-indigo-500">
+          Funded Projects: {fundedno}
+        </div>
+
+        <div className="flex-1 text-center p-4 border rounded-lg bg-indigo-500">
+          Failed Projects: {failedno}
+        </div>
+      </div>
+
       <div className="max-w-6xl mx-auto">
         <h3 className="text-2xl font-semibold mb-6 text-gray-800 text-center">
           All Projects
@@ -225,9 +277,17 @@ const DashboardPage = () => {
                 <p className="text-gray-700 mb-1">
                   <strong>Raised:</strong> {formatEther(p.amountRaised)} ETH
                 </p>
-                <p className="text-gray-700 mb-1">
-                  <strong>Funded:</strong> {p.funded ? "Yes" : "No"}
-                </p>
+                {p.funded && (
+                  <p className="text-gray-700 mb-1">
+                    <strong>Funded:</strong> {p.funded ? "Yes" : "No"}
+                  </p>
+                )}
+                {!p.funded && (
+                  <p className="text-gray-700 mb-1">
+                    <strong>Funded Percentage:</strong>{" "}
+                    {Number(p.percentageFunded)}%
+                  </p>
+                )}
                 <p className="text-gray-700 mb-3">
                   <strong>Status:</strong> {!p.state ? "Active" : "Failed"}
                 </p>

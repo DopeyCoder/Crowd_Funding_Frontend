@@ -232,7 +232,7 @@ const CreatedProjectsPage = () => {
                   <strong>Raised:</strong> {formatEther(p.amountRaised)} ETH
                 </p>
                 <p className="text-gray-700 mb-1">
-                  <strong>Status:</strong> {p.funded ? "Yes" : "No"}
+                  <strong>Funded Status:</strong> {p.funded ? "Yes" : "No"}
                 </p>
                 <p className="text-gray-700 mb-3">
                   <strong>Status:</strong> {!p.state ? "Active" : "Failed"}
