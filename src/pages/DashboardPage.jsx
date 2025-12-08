@@ -45,6 +45,7 @@ const DashboardPage = () => {
     address: CONTRACT_ADDRESS,
     abi: CONTRACT_ABI,
     functionName: "percentageFundRasied",
+    args: [Number(projectId)],
   });
 
   const { refetch: refetchState } = useReadContract({
@@ -92,7 +93,7 @@ const DashboardPage = () => {
         setProjectId(i.toString());
         const { data: state } = await refetchState();
         const { data: data } = await refetchProject();
-        const { data: percentage } = await refetchPercentage(projectId);
+        const { data: percentage } = await refetchPercentage();
         if (
           data &&
           data[0] != "0x0000000000000000000000000000000000000000" &&
